@@ -1,1 +1,85 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08030a">
+<title>Laxmi Flower</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050308}
+body{font-family:Georgia,serif;color:#ffe6f2}
+.stage{height:100svh;min-height:500px;width:100%;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#26091e 0,#100611 48%,#040306 100%)}
+canvas{width:min(94vw,520px);height:min(88svh,700px);object-fit:contain;z-index:2;filter:drop-shadow(0 0 22px #f52b8c55)}
+.glow{position:absolute;width:85vmin;height:85vmin;border-radius:50%;background:#d81778;filter:blur(90px);opacity:.13;animation:breathe 5s ease-in-out infinite alternate}
+@keyframes breathe{to{opacity:.25;transform:scale(1.12)}}
+.name{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));z-index:4;letter-spacing:.35em;font-size:clamp(18px,4vw,25px);color:#ffe0ed;text-shadow:0 0 18px #ff319b;opacity:0;animation:show 2s 8s forwards}
+@keyframes show{to{opacity:.92}}
+.hint{position:absolute;top:20px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.3em;color:#f8b6d5;opacity:.6}
+</style>
+</head>
+<body>
+<main class="stage">
+<div class="glow"></div><div class="hint">A LITTLE WORLD MADE OF FLOWERS</div>
+<canvas id="art" aria-label="Laxmi's face forming from tiny flowers"></canvas>
+<div class="name">L A X M I</div>
+</main>
+<script>
+const canvas=document.getElementById('art'),ctx=canvas.getContext('2d');
+const photo=new Image();photo.src='laxmi-photo.jpg';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+photo.onload=()=>{
+ const W=390,H=525,scale=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*scale;canvas.height=H*scale;ctx.setTransform(scale,0,0,scale,0,0);
+ const off=document.createElement('canvas');off.width=W;off.height=H;
+ const ox=off.getContext('2d');ox.drawImage(photo,0,0,W,H);
+ const pixels=ox.getImageData(0,0,W,H).data;
+ const flowers=[];
+ // Each target is a tiny five-petal flower sampled from Laxmi's actual photo.
+ for(let y=7;y<H-5;y+=6)for(let x=7;x<W-5;x+=6){
+   const k=(y*W+x)*4, r=pixels[k],g=pixels[k+1],b=pixels[k+2];
+   const lum=(r+g+b)/3;
+   if(lum<12)continue;
+   flowers.push({x,y,c:`rgb(${r},${g},${b})`,s:1.45+(lum/255)*.7,
+     sx:Math.random()*W,sy:Math.random()*H,rot:Math.random()*Math.PI*2,seed:Math.random()*8});
+ }
+ const start=performance.now(),duration=7800;
+ function drawFlower(p,x,y,progress){
+   const size=p.s*(.35+.65*progress);
+   ctx.save();ctx.translate(x,y);ctx.rotate(p.rot+Math.sin(progress*4+p.seed)*.12);
+   ctx.globalAlpha=.18+.82*progress;
+   for(let j=0;j<5;j++){
+     ctx.rotate(Math.PI*2/5);
+     ctx.beginPath();ctx.ellipse(0,-size*.95,size*.48,size*.9,0,0,Math.PI*2);
+     ctx.fillStyle=p.c;ctx.fill();
+   }
+   ctx.beginPath();ctx.arc(0,0,size*.42,0,Math.PI*2);
+   ctx.fillStyle='#ffd5e8';ctx.globalAlpha*=.78;ctx.fill();
+   ctx.restore();
+ }
+ function frame(now){
+   const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);
+   ctx.clearRect(0,0,W,H);
+   // A faint central glow grows as the flowers gather.
+   const grad=ctx.createRadialGradient(W/2,H*.43,10,W/2,H*.43,W*.65);
+   grad.addColorStop(0,`rgba(235,38,132,${.035+.12*ease})`);grad.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+   for(const p of flowers){
+     const x=p.sx+(p.x-p.sx)*ease,y=p.sy+(p.y-p.sy)*ease;
+     drawFlower(p,x,y,ease);
+   }
+   // A few drifting sparks around the portrait.
+   for(let i=0;i<24;i++){
+     const a=now*.00025+i*2.399,rad=110+(i%5)*18;
+     const x=W/2+Math.cos(a)*rad,y=H*.47+Math.sin(a*1.13)*rad;
+     ctx.globalAlpha=.25+.35*Math.sin(a*2)**2;ctx.fillStyle='#ffc5e2';
+     ctx.beginPath();ctx.arc(x,y,1.1+(i%3)*.35,0,Math.PI*2);ctx.fill();
+   }
+   ctx.globalAlpha=1;
+   if(t<1&&!reduced)requestAnimationFrame(frame);
+ }
+ if(reduced){flowers.forEach(p=>{p.sx=p.x;p.sy=p.y});}
+ requestAnimationFrame(frame);
+};
+photo.onerror=()=>{document.querySelector('.hint').textContent='PLEASE REFRESH TO SEE THE FLOWER PORTRAIT';};
+</script>
+</body></html>
